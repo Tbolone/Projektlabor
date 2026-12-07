@@ -20,7 +20,7 @@ class LoginView(ctk.CTkFrame):
         self.api = auth_api
 
         self.grid_rowconfigure(0, weight=1)
-        self.grid_rowconfigure(7, weight=1)
+        self.grid_rowconfigure(8, weight=1)
 
         self.grid_columnconfigure(0, weight=1)
         self.grid_columnconfigure(1, weight=1)
@@ -53,6 +53,14 @@ class LoginView(ctk.CTkFrame):
             command=lambda: self.controller.show_view("tracking")
         )
         self.tracking_link.grid(row=6, column=1, padx=10, pady=(0, 10), sticky="n")
+
+        # Csomagfeladás regisztráció nélkül
+        self.guest_order_link = ctk.CTkButton(
+            self, text="📦  Csomagfeladás vendégként", height=28, fg_color="transparent",
+            text_color=("gray10", "gray90"),
+            command=lambda: self.controller.show_view("guest_order")
+        )
+        self.guest_order_link.grid(row=7, column=1, padx=10, pady=(0, 10), sticky="n")
 
         self.password.bind("<Return>", lambda event: self.login())
 
