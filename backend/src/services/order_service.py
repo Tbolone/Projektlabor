@@ -2,9 +2,37 @@ import uuid
 from fastapi import HTTPException
 from services import package_service
 from models.models import Contact, Package, PackageStatus, User, UserType
+from repositories import user_repository
 from sqlalchemy.orm import Session, joinedload
 
 class OrderService:
+    @staticmethod
+    def get_or_create_guest(db: Session, sender) -> User:
+        """A vendég feladó felhasználója (jelszó nélkül), e-mail cím alapján.
+
+        Ha a címmel már van regisztrált fiók, nem adunk fel a nevében csomagot
+        belépés nélkül: jelentkezzen be.
+        """
+        user = user_repository.get_user_by_email(db, sender.email)
+        if user is None:
+            user = User(
+                name=sender.name,
+                email=sender.email,
+                password_hash=None,
+                type=UserType.UNREGISTERED_CUSTOMER,
+            )
+            db.add(user)
+            db.flush()
+            return user
+
+        if user.type == UserType.UNREGISTERED_CUSTOMER:
+            return user
+
+        raise HTTPException(
+            status_code=409,
+            detail="Ezzel az e-mail címmel már van fiók. Jelentkezz be, és úgy add fel a csomagot.",
+        )
+
     @staticmethod
     def create_order(db: Session, order_data: OrderCreateRequest, current_user: User):
         # 1. Feladó kontakt mentése a CONTACTS táblába

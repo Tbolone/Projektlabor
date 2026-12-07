@@ -1,4 +1,4 @@
-from pydantic import BaseModel, UUID4
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, UUID4, field_validator
 from typing import Optional, List
 from datetime import date
 
@@ -20,6 +20,32 @@ class OrderCreateRequest(BaseModel):
     sender: ContactSchema
     receiver: ContactSchema
     package: PackageCreateSchema
+
+class GuestContactSchema(ContactSchema):
+    """Vendégfeladásnál szigorúbb ellenőrzés: itt az e-mail cím azonosítja a feladót."""
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=150)
+    email: EmailStr
+    zip: str = Field(min_length=1, max_length=20)
+    city: str = Field(min_length=1, max_length=100)
+    street: str = Field(min_length=1, max_length=255)
+
+class GuestPackageCreateSchema(PackageCreateSchema):
+    weight: float = Field(gt=0)
+    pickup_date: date  # az adatbázisban kötelező
+
+    @field_validator("pickup_date")
+    @classmethod
+    def not_in_past(cls, value: date) -> date:
+        if value < date.today():
+            raise ValueError("A felvételi dátum nem lehet a múltban")
+        return value
+
+class GuestOrderRequest(OrderCreateRequest):
+    sender: GuestContactSchema
+    receiver: GuestContactSchema
+    package: GuestPackageCreateSchema
 
 class UserResponseSchema(BaseModel):
     user_id: int
