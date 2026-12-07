@@ -34,6 +34,12 @@ backendet; az adatbázist a `docker compose down` állítja le.
 
 A frontend bezárásával az egész leáll. A backend naplója a `.logs/` mappába kerül.
 
+A beállítások (adatbázis-jelszó, `SECRET_KEY`, SMTP) a `.env` fájlban vannak.
+Ez a fájl nincs a GitHubon, mert jelszavak kerülhetnek bele; a mintája a
+`.env.example`. Az indítószkript első futáskor magától létrehozza belőle a
+`.env`-et. Ha a `docker compose`-t kézzel indítod, előbb másold le:
+`copy .env.example .env` (Linuxon `cp .env.example .env`).
+
 
 Entitások:
 	- futár

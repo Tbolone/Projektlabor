@@ -123,6 +123,12 @@ if [ "$BACKEND_ONLY" -eq 0 ]; then
 fi
 
 # --- 3. Adatbazis -----------------------------------------------------------
+# A .env nincs a GitHubon; ha hianyzik, a mintabol (.env.example) keszul.
+if [ ! -f "$ROOT/.env" ] && [ -f "$ROOT/.env.example" ]; then
+    cp "$ROOT/.env.example" "$ROOT/.env"
+    warn ".env nem volt, letrehoztam a .env.example alapjan."
+fi
+
 PG_USER="admin"; PG_PASS="pass"; PG_DB="database"; SECRET=""
 if [ -f "$ROOT/.env" ]; then
     while IFS='=' read -r key value; do

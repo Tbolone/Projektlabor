@@ -174,7 +174,14 @@ if (-not $BackendOnly) {
 }
 
 # --- 3. Adatbazis -----------------------------------------------------------
-$envValues = Read-DotEnv -Path (Join-Path $root '.env')
+# A .env nincs a GitHubon; ha hianyzik, a mintabol (.env.example) keszul.
+$envPath = Join-Path $root '.env'
+$envExample = Join-Path $root '.env.example'
+if (-not (Test-Path $envPath) -and (Test-Path $envExample)) {
+    Copy-Item $envExample $envPath
+    Write-Warn '.env nem volt, letrehoztam a .env.example alapjan.'
+}
+$envValues = Read-DotEnv -Path $envPath
 $pgUser = $envValues['POSTGRES_USER']
 $pgPass = $envValues['POSTGRES_PASSWORD']
 $pgDb = $envValues['POSTGRES_DB']
