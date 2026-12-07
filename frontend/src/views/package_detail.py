@@ -1,5 +1,6 @@
 import customtkinter as ctk
-from src.api.base_api import BaseAPI
+from src.api.order_api import OrderAPI
+from src.views.widgets import FormDialog
 
 
 class PackageDetailView(ctk.CTkFrame):
@@ -8,6 +9,7 @@ class PackageDetailView(ctk.CTkFrame):
         super().__init__(master, fg_color="transparent")
         self.package_id = package_id
         self.controller = controller
+        self.load_error = None
 
         # Fő görgethető keret
         self.scrollable_frame = ctk.CTkScrollableFrame(self, corner_radius=0, fg_color="transparent")
@@ -21,20 +23,12 @@ class PackageDetailView(ctk.CTkFrame):
 
     def fetch_package_details(self):
         """Lekéri az egyedi csomag adatait a backendről a megadott ID alapján."""
-        try:
-            api = BaseAPI()
-            response = api.client.get(f"/orders/{self.package_id}")
-            api.close()
+        ok, data = OrderAPI().get_package(self.package_id)
+        if ok:
+            return data
 
-            if response.status_code == 200:
-                return response.json()
-            else:
-                err_msg = response.text
-                print(f"Hiba a csomag lekérésekor: ({response.status_code}): {err_msg}")
-                return None
-        except Exception as e:
-            print(f"Kapcsolódási hiba: {e}")
-            return None
+        self.load_error = str(data)
+        return None
 
     def build_ui(self):
         """Felépíti a felületet a lekért adatokkal."""
@@ -62,9 +56,18 @@ class PackageDetailView(ctk.CTkFrame):
         self.back_btn.pack(side="right")
 
         if not self.package_data:
-            err_lbl = ctk.CTkLabel(self.scrollable_frame, text="Nem sikerült betölteni a csomag adatait a szerverről.", text_color="red", font=ctk.CTkFont(size=14))
+            err_lbl = ctk.CTkLabel(self.scrollable_frame, text=self.load_error or "Nem sikerült betölteni a csomag adatait a szerverről.", text_color="red", font=ctk.CTkFont(size=14))
             err_lbl.pack(pady=30)
             return
+
+        # Módosítás: a backend engedi a tervezett felvétel előtti naptári napig
+        self.modify_btn = ctk.CTkButton(
+            top_bar, text="✏  Módosítás", width=130, command=self.modify_package
+        )
+        self.modify_btn.pack(side="right", padx=(0, 10))
+
+        self.status_label = ctk.CTkLabel(self.scrollable_frame, text="", anchor="w")
+        self.status_label.pack(fill="x", pady=(0, 6))
 
         # --- 1. Csomag alapadatok kártya ---
         self.create_info_card("Csomag Alapadatok", [
@@ -117,6 +120,59 @@ class PackageDetailView(ctk.CTkFrame):
             val.pack(side="left", expand=True, fill="x")
 
         ctk.CTkLabel(card, text="", height=5).pack()
+
+    def modify_package(self):
+        """Az előjegyzett csomag módosítása: idősáv, méret és szállítási cím."""
+        package = self.package_data
+        delivery = package.get("delivery_contact") or {}
+
+        dialog = FormDialog(
+            self,
+            f"Csomag módosítása — #{package['id']}",
+            [
+                ("size", "Méret", "text", package.get("size", ""), None),
+                ("weight", "Súly (kg)", "number", package.get("weight", ""), None),
+                ("pickup_time_slot", "Átvételi idősáv", "text",
+                 package.get("pickup_time_slot", ""), None),
+                ("delivery_name", "Címzett neve", "text", delivery.get("name", ""), None),
+                ("delivery_zip", "Irányítószám", "text", delivery.get("zip_code", ""), None),
+                ("delivery_city", "Város", "text", delivery.get("city", ""), None),
+                ("delivery_street", "Utca, házszám", "text",
+                 delivery.get("street_address", ""), None),
+            ],
+            submit_text="Mentés",
+        )
+        values = dialog.show()
+        if values is None:
+            return
+
+        try:
+            weight = float(values["weight"].replace(",", ".")) if values["weight"] else None
+        except ValueError:
+            self.status_label.configure(text="A súlynak számnak kell lennie.", text_color="#dc2626")
+            return
+
+        ok, data = OrderAPI().update_package(
+            package["id"],
+            size=values["size"] or None,
+            weight=weight,
+            pickup_time_slot=values["pickup_time_slot"] or None,
+            delivery_name=values["delivery_name"] or None,
+            delivery_zip=values["delivery_zip"] or None,
+            delivery_city=values["delivery_city"] or None,
+            delivery_street=values["delivery_street"] or None,
+        )
+
+        if not ok:
+            self.status_label.configure(text=str(data), text_color="#dc2626")
+            return
+
+        # Újratöltjük a nézetet a mentett adatokkal
+        self.package_data = data
+        for widget in self.scrollable_frame.winfo_children():
+            widget.destroy()
+        self.build_ui()
+        self.status_label.configure(text="A módosítás elmentve.", text_color="#16a34a")
 
     def go_back(self):
         """Visszanavigál a csomaglistához."""
