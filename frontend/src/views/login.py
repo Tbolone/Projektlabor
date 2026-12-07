@@ -7,6 +7,7 @@ from src.api.session import auth_api
 VIEW_BY_USER_TYPE = {
     "admin": "admin",
     "delivery_man": "courier",
+    "warehouse_staff": "warehouse",
     "registered customer": "main_layout",
 }
 
@@ -19,7 +20,7 @@ class LoginView(ctk.CTkFrame):
         self.api = auth_api
 
         self.grid_rowconfigure(0, weight=1)
-        self.grid_rowconfigure(6, weight=1)
+        self.grid_rowconfigure(7, weight=1)
 
         self.grid_columnconfigure(0, weight=1)
         self.grid_columnconfigure(1, weight=1)
@@ -44,6 +45,14 @@ class LoginView(ctk.CTkFrame):
             command=lambda: self.controller.show_view("register")
         )
         self.register_link.grid(row=5, column=1, padx=10, pady=(0, 10), sticky="n")
+
+        # Vendégként is követhető a csomag, belépés nélkül
+        self.tracking_link = ctk.CTkButton(
+            self, text="📍  Csomagkövetés követőkóddal", height=28, fg_color="transparent",
+            text_color=("gray10", "gray90"),
+            command=lambda: self.controller.show_view("tracking")
+        )
+        self.tracking_link.grid(row=6, column=1, padx=10, pady=(0, 10), sticky="n")
 
         self.password.bind("<Return>", lambda event: self.login())
 
