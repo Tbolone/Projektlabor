@@ -12,6 +12,7 @@ try:
     from src.views.admin import AdminView
     from src.views.courier import CourierView
     from src.views.warehouse import WarehouseView
+    from src.views.tracking import TrackingView
 except ModuleNotFoundError as error:
     sys.exit(
         f"Hiányzó csomag: {error.name}\n\n"
@@ -63,7 +64,8 @@ app = App({"login": LoginView,
            "create_order": CreateOrderView,
            "admin": AdminView,
            "courier": CourierView,
-           "warehouse": WarehouseView
+           "warehouse": WarehouseView,
+           "tracking": TrackingView
            })
 
 app.mainloop()
