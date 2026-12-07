@@ -1,5 +1,5 @@
 import customtkinter as ctk
-from src.api.base_api import BaseAPI
+from src.api.order_api import OrderAPI
 
 
 class PackageListView(ctk.CTkFrame):
@@ -14,7 +14,7 @@ class PackageListView(ctk.CTkFrame):
 
         self.title_label = ctk.CTkLabel(
             header_frame, 
-            text="Csomagok Listája", 
+            text="Saját csomagjaim",
             font=ctk.CTkFont(size=20, weight="bold")
         )
         self.title_label.pack(side="left")
@@ -39,15 +39,11 @@ class PackageListView(ctk.CTkFrame):
             widget.destroy()
 
         try:
-            api = BaseAPI()
-            response = api.client.get("/orders/")
-            api.close()
+            ok, packages = OrderAPI().list_my_packages()
 
-            if response.status_code == 200:
-                packages = response.json()
-                
+            if ok:
                 if not packages:
-                    empty_lbl = ctk.CTkLabel(self.scrollable_frame, text="Nincsenek rögzített csomagok az adatbázisban.", font=ctk.CTkFont(size=14))
+                    empty_lbl = ctk.CTkLabel(self.scrollable_frame, text="Még nincs feladott vagy érkező csomagod.", font=ctk.CTkFont(size=14))
                     empty_lbl.pack(pady=20)
                     return
 
@@ -120,7 +116,7 @@ class PackageListView(ctk.CTkFrame):
                     edit_btn.grid(row=0, column=6, padx=5, sticky="e")
 
             else:
-                err_lbl = ctk.CTkLabel(self.scrollable_frame, text=f"Hiba a betöltés során: {response.status_code}", text_color="red")
+                err_lbl = ctk.CTkLabel(self.scrollable_frame, text=str(packages), text_color="red")
                 err_lbl.pack(pady=20)
 
         except Exception as e:
