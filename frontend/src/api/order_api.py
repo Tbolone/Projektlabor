@@ -9,3 +9,7 @@ class OrderAPI(AuthedAPI):
         Hiba:  (False, olvasható hibaüzenet)
         """
         return self._request("POST", "/orders/", json=data)
+
+    def track(self, tracking_id: str) -> tuple[bool, dict | str]:
+        """Csomagkövetés követőkóddal, bejelentkezés nélkül is működik."""
+        return self._request("GET", f"/api/tracking/{tracking_id}")
