@@ -1,4 +1,5 @@
 import uuid
+from fastapi import HTTPException
 from services import package_service
 from models.models import Contact, Package, PackageStatus, User
 from sqlalchemy.orm import Session, joinedload
