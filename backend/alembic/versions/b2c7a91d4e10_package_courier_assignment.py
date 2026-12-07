@@ -23,29 +23,31 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     """Upgrade schema."""
-    op.add_column('packages', sa.Column('pickup_courier_id', sa.Integer(), nullable=True))
-    op.add_column('packages', sa.Column('delivery_courier_id', sa.Integer(), nullable=True))
-
-    op.create_index(
-        op.f('ix_packages_pickup_courier_id'), 'packages', ['pickup_courier_id'], unique=False
-    )
-    op.create_index(
-        op.f('ix_packages_delivery_courier_id'), 'packages', ['delivery_courier_id'], unique=False
-    )
-
-    op.create_foreign_key(
-        'fk_packages_pickup_courier_id', 'packages', 'couriers', ['pickup_courier_id'], ['id']
-    )
-    op.create_foreign_key(
-        'fk_packages_delivery_courier_id', 'packages', 'couriers', ['delivery_courier_id'], ['id']
-    )
+    # batch_alter_table: PostgreSQL alatt sima ALTER TABLE parancsokat ad ki,
+    # SQLite alatt (amely nem tud utólag idegen kulcsot hozzáadni) újraépíti a táblát.
+    with op.batch_alter_table('packages') as batch_op:
+        batch_op.add_column(sa.Column('pickup_courier_id', sa.Integer(), nullable=True))
+        batch_op.add_column(sa.Column('delivery_courier_id', sa.Integer(), nullable=True))
+        batch_op.create_index(
+            batch_op.f('ix_packages_pickup_courier_id'), ['pickup_courier_id'], unique=False
+        )
+        batch_op.create_index(
+            batch_op.f('ix_packages_delivery_courier_id'), ['delivery_courier_id'], unique=False
+        )
+        batch_op.create_foreign_key(
+            'fk_packages_pickup_courier_id', 'couriers', ['pickup_courier_id'], ['id']
+        )
+        batch_op.create_foreign_key(
+            'fk_packages_delivery_courier_id', 'couriers', ['delivery_courier_id'], ['id']
+        )
 
 
 def downgrade() -> None:
     """Downgrade schema."""
-    op.drop_constraint('fk_packages_delivery_courier_id', 'packages', type_='foreignkey')
-    op.drop_constraint('fk_packages_pickup_courier_id', 'packages', type_='foreignkey')
-    op.drop_index(op.f('ix_packages_delivery_courier_id'), table_name='packages')
-    op.drop_index(op.f('ix_packages_pickup_courier_id'), table_name='packages')
-    op.drop_column('packages', 'delivery_courier_id')
-    op.drop_column('packages', 'pickup_courier_id')
+    with op.batch_alter_table('packages') as batch_op:
+        batch_op.drop_constraint('fk_packages_delivery_courier_id', type_='foreignkey')
+        batch_op.drop_constraint('fk_packages_pickup_courier_id', type_='foreignkey')
+        batch_op.drop_index(batch_op.f('ix_packages_delivery_courier_id'))
+        batch_op.drop_index(batch_op.f('ix_packages_pickup_courier_id'))
+        batch_op.drop_column('delivery_courier_id')
+        batch_op.drop_column('pickup_courier_id')
