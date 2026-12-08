@@ -59,3 +59,18 @@ class PackageResponseSchema(BaseModel):
 
     class Config:
         from_attributes = True
+
+class CustomerPackageUpdateRequest(BaseModel):
+    """Amit a feladó módosíthat az előjegyzett csomagon.
+
+    A specifikáció szerint: átvételi idősáv, szállítási cím és méret.
+    """
+    size: Optional[str] = None
+    weight: Optional[float] = None
+    pickup_time_slot: Optional[str] = None
+    pickup_date: Optional[date] = None
+    delivery_name: Optional[str] = None
+    delivery_zip: Optional[str] = None
+    delivery_city: Optional[str] = None
+    delivery_street: Optional[str] = None
+    delivery_phone: Optional[str] = None

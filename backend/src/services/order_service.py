@@ -1,6 +1,7 @@
 import uuid
+from fastapi import HTTPException
 from services import package_service
-from models.models import Contact, Package, PackageStatus, User
+from models.models import Contact, Package, PackageStatus, User, UserType
 from sqlalchemy.orm import Session, joinedload
 
 class OrderService:
@@ -61,7 +62,77 @@ class OrderService:
     @staticmethod
     def get_all_packages(db: Session):
         """Lekérdezi az összes csomagot az adatbázisból a kapcsolatokkal együtt."""
-        return db.query(Package).all() 
+        return db.query(Package).all()
+
+    @staticmethod
+    def get_packages_for_user(db: Session, user: User):
+        """A felhasználó feladott és érkező csomagjai.
+
+        Az admin és a raktáros mindent lát. A címzettet a kézbesítési címhez
+        tartozó email alapján is megtaláljuk, mert vendégfeladás esetén a
+        receiver_id üres marad.
+        """
+        query = package_service._base_query(db)
+
+        if user.type not in (UserType.ADMIN, UserType.WAREHOUSE_STAFF):
+            query = query.filter(
+                (Package.sender_id == user.user_id)
+                | (Package.receiver_id == user.user_id)
+                | (Package.delivery_contact.has(Contact.email == user.email))
+            )
+
+        return query.order_by(Package.id.desc()).all()
+
+    @staticmethod
+    def ensure_can_view(package: Package, user: User):
+        """A saját csomagjain kívül csak az admin és a raktáros nézhet bele."""
+        if user.type in (UserType.ADMIN, UserType.WAREHOUSE_STAFF):
+            return
+
+        own = (
+            package.sender_id == user.user_id
+            or package.receiver_id == user.user_id
+            or (package.delivery_contact and package.delivery_contact.email == user.email)
+        )
+        if not own:
+            raise HTTPException(status_code=403, detail="Ez nem a te csomagod")
+
+    @staticmethod
+    def update_own_package(db: Session, package: Package, data, user: User):
+        """Előjegyzett csomag módosítása a feladó által."""
+        if package.sender_id != user.user_id and user.type != UserType.ADMIN:
+            raise HTTPException(
+                status_code=403, detail="Csak a feladó módosíthatja a csomagot"
+            )
+
+        if not package_service.can_customer_modify(package):
+            raise HTTPException(
+                status_code=409,
+                detail="A csomag már nem módosítható: legkésőbb a tervezett "
+                       "felvétel előtti napig lehet változtatni rajta",
+            )
+
+        payload = data.model_dump(exclude_unset=True)
+
+        contact_fields = {
+            "delivery_name": "name",
+            "delivery_zip": "zip_code",
+            "delivery_city": "city",
+            "delivery_street": "street_address",
+            "delivery_phone": "phone",
+        }
+        for request_field, contact_field in contact_fields.items():
+            value = payload.pop(request_field, None)
+            if value is not None:
+                setattr(package.delivery_contact, contact_field, value)
+
+        for field, value in payload.items():
+            if value is not None:
+                setattr(package, field, value)
+
+        db.commit()
+        db.refresh(package)
+        return package
 
 
     @staticmethod
