@@ -34,14 +34,6 @@ if config.config_file_name is not None:
 # target_metadata = mymodel.Base.metadata
 target_metadata = Base.metadata
 
-# Az inditoszkriptek es a Docker a DATABASE_URL-t allitjak be; az alembic.ini-ben
-# levo ertek csak akkor ervenyes, ha nincs ilyen kornyezeti valtozo.
-_database_url = os.getenv("DATABASE_URL")
-if _database_url:
-    config.set_main_option("sqlalchemy.url", _database_url)
-
-# Az indítószkriptek és a Docker a DATABASE_URL-t állítják be, az alembic.ini-ben
-# lévő érték csak akkor érvényes, ha nincs ilyen környezeti változó.
 _database_url = os.getenv("DATABASE_URL")
 if _database_url:
     config.set_main_option("sqlalchemy.url", _database_url)
@@ -69,6 +61,7 @@ def run_migrations_offline() -> None:
         url=url,
         target_metadata=target_metadata,
         literal_binds=True,
+        render_as_batch=True,
         dialect_opts={"paramstyle": "named"},
     )
 
@@ -91,7 +84,7 @@ def run_migrations_online() -> None:
 
     with connectable.connect() as connection:
         context.configure(
-            connection=connection, target_metadata=target_metadata
+            connection=connection, target_metadata=target_metadata, render_as_batch=True
         )
 
         with context.begin_transaction():

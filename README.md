@@ -5,34 +5,29 @@ https://miro.com/app/board/uXjVHk9bYOE=/?share_link_id=327701502505
 
 ## Indítás
 
-Egy paranccsal elindul minden: frissülnek a függőségek, elindul az adatbázis,
-a backend, végül a frontend.
+Előfeltétel: [uv](https://docs.astral.sh/uv/) és Docker.
 
-**Windows (PowerShell):**
+1. Adatbázis (a repo gyökeréből):
 
-```powershell
-.\start.ps1
-```
+   ```bash
+   docker compose up -d postgres_db
+   ```
 
-**Linux / macOS:**
+2. Migrációk és backend (a `backend` mappából):
 
-```bash
-./start.sh
-```
+   ```bash
+   uv run alembic upgrade head
+   uv run uvicorn main:app --app-dir src --reload
+   ```
 
-Kapcsolók:
+3. Frontend egy másik terminálban (a `frontend` mappából):
 
-| Windows         | Linux / macOS     | Mit csinál                                        |
-|-----------------|-------------------|---------------------------------------------------|
-| `-Fresh`        | `--fresh`         | minden függőséget újratelepít nulláról            |
-| `-NoDocker`     | `--no-docker`     | Docker helyett helyi SQLite adatbázist használ    |
-| `-BackendOnly`  | `--backend-only`  | csak a backendet indítja, frontend nélkül         |
+   ```bash
+   uv run python main.py
+   ```
 
-Előfeltétel: [uv](https://docs.astral.sh/uv/) és futó Docker (az utóbbi
-elhagyható a `--no-docker` kapcsolóval). A szkript kilépéskor leállítja a
-backendet; az adatbázist a `docker compose down` állítja le.
-
-A frontend bezárásával az egész leáll. A backend naplója a `.logs/` mappába kerül.
+Demó adatok: `uv run python seed_demo.py` a `backend` mappából.
+Leállítás: a backend Ctrl+C, az adatbázis `docker compose down`.
 
 
 Entitások:

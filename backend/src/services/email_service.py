@@ -50,7 +50,7 @@ def send_email(to: str, subject: str, text: str, html: str | None = None) -> Non
         msg.add_alternative(html, subtype="html")
 
     with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=10) as smtp:
-        if SMTP_USER:  # Gmail: titkosított kapcsolat + bejelentkezés
+        if SMTP_USER:
             smtp.starttls()
             smtp.login(SMTP_USER, SMTP_PASSWORD)
         smtp.send_message(msg)

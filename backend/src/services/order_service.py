@@ -2,9 +2,29 @@ import uuid
 from fastapi import HTTPException
 from services import package_service
 from models.models import Contact, Package, PackageStatus, User, UserType
+from repositories import user_repository
 from sqlalchemy.orm import Session, joinedload
 
 class OrderService:
+    @staticmethod
+    def get_or_create_guest(db: Session, sender) -> User:
+        user = user_repository.get_user_by_email(db, sender.email)
+        if user is None:
+            user = User(
+                name=sender.name,
+                email=sender.email,
+                password_hash=None,
+                type=UserType.UNREGISTERED_CUSTOMER,
+            )
+            db.add(user)
+            db.flush()
+            return user
+
+        if user.type == UserType.UNREGISTERED_CUSTOMER:
+            return user
+
+        raise HTTPException(status_code=409, detail="Ezzel az e-mail címmel már van fiók. Jelentkezz be, és úgy add fel a csomagot.")
+
     @staticmethod
     def create_order(db: Session, order_data: OrderCreateRequest, current_user: User):
         # 1. Feladó kontakt mentése a CONTACTS táblába
@@ -12,9 +32,9 @@ class OrderService:
             name=order_data.sender.name,
             email=order_data.sender.email,
             phone=order_data.sender.phone,
-            zip_code=order_data.sender.zip,        # Frontend 'zip' -> DB 'zip_code'
+            zip_code=order_data.sender.zip,
             city=order_data.sender.city,
-            street_address=order_data.sender.street  # Frontend 'street' -> DB 'street_address'
+            street_address=order_data.sender.street
         )
         db.add(sender_contact)
         db.flush()  # ID generálásához
@@ -24,9 +44,9 @@ class OrderService:
             name=order_data.receiver.name,
             email=order_data.receiver.email,
             phone=order_data.receiver.phone,
-            zip_code=order_data.receiver.zip,        # Frontend 'zip' -> DB 'zip_code'
+            zip_code=order_data.receiver.zip,
             city=order_data.receiver.city,
-            street_address=order_data.receiver.street  # Frontend 'street' -> DB 'street_address'
+            street_address=order_data.receiver.street
         )
         db.add(receiver_contact)
         db.flush()
@@ -35,7 +55,7 @@ class OrderService:
         new_package = Package(
             tracking_id=uuid.uuid4(),
             pickup_contact_id=sender_contact.id,
-            delivery_contact_id=receiver_contact.id,  # A modell alapján kötelező mező
+            delivery_contact_id=receiver_contact.id,
             sender_id=current_user.user_id,
             receiver_id=None,
             size=order_data.package.size,

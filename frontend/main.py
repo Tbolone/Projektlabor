@@ -13,14 +13,12 @@ try:
     from src.views.courier import CourierView
     from src.views.warehouse import WarehouseView
     from src.views.tracking import TrackingView
+    from src.views.guest_order import GuestOrderView
 except ModuleNotFoundError as error:
     sys.exit(
         f"Hiányzó csomag: {error.name}\n\n"
         "A frontendet a saját környezetéből kell indítani, a frontend mappából:\n"
         "    uv run python main.py\n\n"
-        "Vagy a repo gyökeréből az indítószkripttel:\n"
-        "    .\\start.ps1      (Windows)\n"
-        "    ./start.sh       (Linux / macOS)\n\n"
         f"A most futó Python: {sys.executable}"
     )
 
@@ -65,7 +63,8 @@ app = App({"login": LoginView,
            "admin": AdminView,
            "courier": CourierView,
            "warehouse": WarehouseView,
-           "tracking": TrackingView
+           "tracking": TrackingView,
+           "guest_order": GuestOrderView
            })
 
 app.mainloop()

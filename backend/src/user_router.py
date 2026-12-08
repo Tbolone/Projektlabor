@@ -7,13 +7,12 @@ from schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserRespo
 from services import user_service
 from typing import Annotated
 
-from deps import get_current_user
+from deps import get_current_user, require_admin
 
 router = APIRouter(prefix="/api/users", tags=["Users"])
 
 @router.get("/", response_model=list[UserResponse], status_code=200)
-def get_user_list(current_user: Annotated[User, Depends(get_current_user)], db: Session = Depends(get_db)):
-    user_service.get_user_list(db)
+def get_user_list(current_user: Annotated[User, Depends(require_admin)], db: Session = Depends(get_db)):
     return user_service.get_user_list(db)
 
 @router.get("/me", response_model=UserProfileResponse)

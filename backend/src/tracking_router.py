@@ -38,13 +38,12 @@ class TrackingResponse(BaseModel):
 @router.get("/{tracking_id}", response_model=TrackingResponse)
 def track_package(tracking_id: str, db: Session = Depends(get_db)):
     """Csomagkövetés követőkóddal, bejelentkezés nélkül."""
-    # Érvénytelen alakú kód esetén az adatbázis hibát dobna, ezért előbb ellenőrizzük
     try:
-        uuid.UUID(tracking_id)
+        code = uuid.UUID(tracking_id)
     except ValueError:
         raise HTTPException(status_code=404, detail="Nincs csomag ezzel az azonosítóval")
 
-    package = package_service.get_package_by_tracking_id(db, tracking_id)
+    package = package_service.get_package_by_tracking_id(db, code)
 
     events = (
         db.query(PackageEvent)
