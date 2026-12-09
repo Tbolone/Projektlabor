@@ -10,6 +10,10 @@ class OrderAPI(AuthedAPI):
         """
         return self._request("POST", "/orders/", json=data)
 
+    def create_guest_order(self, data: dict) -> tuple[bool, dict | str]:
+        """POST /orders/guest - csomagfeladás vendégként."""
+        return self._request("POST", "/orders/guest", json=data)
+
     def list_my_packages(self) -> tuple[bool, list | str]:
         """GET /orders/ - a bejelentkezett felhasználó feladott és érkező csomagjai."""
         return self._request("GET", "/orders/")

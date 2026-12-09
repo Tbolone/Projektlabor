@@ -4,14 +4,7 @@ CustomTkinter asztali alkalmazás, ami a backend API-ját hívja (`http://localh
 
 ## Futtatás
 
-A teljes rendszert a repo gyökeréből az indítószkript hozza fel:
-
-```bash
-.\start.ps1      # Windows
-./start.sh       # Linux / macOS
-```
-
-Ha csak a frontendet indítod (a backendnek futnia kell), a `frontend` mappából:
+A backendnek futnia kell (lásd a gyökérben lévő README-t). A `frontend` mappából:
 
 ```bash
 uv run python main.py

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from database.db import get_db
 from schemas.order import (
     CustomerPackageUpdateRequest,
+    GuestOrderRequest,
     OrderCreateRequest,
     PackageResponseSchema,
 )
@@ -29,6 +30,12 @@ def create_new_order(
         db.rollback()
         print(f"HIBA TÖRTÉNT A MENTÉS SORÁN: setError: {str(e)}")
         raise HTTPException(status_code=400, detail=f"setError: {str(e)}")
+
+
+@router.post("/guest", summary="Csomagfeladás vendégként")
+def create_guest_order(order_data: GuestOrderRequest, db: Session = Depends(get_db)):
+    guest = OrderService.get_or_create_guest(db, order_data.sender)
+    return OrderService.create_order(db=db, order_data=order_data, current_user=guest)
 
 
 @router.get("/", response_model=List[PackageResponseSchema], summary="A saját csomagjaim listázása")

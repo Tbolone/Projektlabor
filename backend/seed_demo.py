@@ -2,7 +2,6 @@ import os
 import sys
 from datetime import date, datetime, timedelta, timezone
 
-# A modulok a src/ alatt vannak, a szkript viszont a backend mappából indul
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "src"))
 
 from database.db import SessionLocal
