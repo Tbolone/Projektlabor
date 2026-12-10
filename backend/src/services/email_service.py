@@ -63,8 +63,13 @@ def _send_safely(mail: dict) -> None:
         logger.exception("Nem sikerült elküldeni az e-mailt ide: %s", mail.get("to"))
 
 
-def _build_mail(package: Package, new_status: PackageStatus) -> dict | None:
-    contact = package.delivery_contact
+def _build_mail(
+    package: Package, new_status: PackageStatus, contact, role: str
+) -> dict | None:
+    """Egy levél összeállítása egy félnek.
+
+    role: "recipient" (címzett, delivery_contact) vagy "sender" (feladó, pickup_contact).
+    """
     if contact is None or not contact.email:
         return None
 
@@ -72,15 +77,27 @@ def _build_mail(package: Package, new_status: PackageStatus) -> dict | None:
     label = STATUS_LABELS.get(new_status, new_status.value)
 
     if new_status == PackageStatus.CREATED:
-        subject = "Csomagot adtak fel Önnek"
-        lead = "Csomagot adtak fel az Ön részére."
-        sender = package.pickup_contact.name if package.pickup_contact else "—"
-        rows = [
-            ("Követési azonosító", tracking),
-            ("Feladó", sender),
-            ("Méret", package.size),
-            ("Tervezett felvétel", f"{package.pickup_date} ({package.pickup_time_slot})"),
-        ]
+        pickup = f"{package.pickup_date} ({package.pickup_time_slot})"
+        if role == "recipient":
+            subject = "Csomagot adtak fel Önnek"
+            lead = "Csomagot adtak fel az Ön részére."
+            other = package.pickup_contact.name if package.pickup_contact else "—"
+            rows = [
+                ("Követési azonosító", tracking),
+                ("Feladó", other),
+                ("Méret", package.size),
+                ("Tervezett felvétel", pickup),
+            ]
+        else:
+            subject = "Csomagfeladását rögzítettük"
+            lead = "Csomagfeladását rögzítettük."
+            other = package.delivery_contact.name if package.delivery_contact else "—"
+            rows = [
+                ("Követési azonosító", tracking),
+                ("Címzett", other),
+                ("Méret", package.size),
+                ("Tervezett felvétel", pickup),
+            ]
     else:
         subject = f"Csomagja új állapota: {label}"
         lead = "Csomagja állapota megváltozott."
@@ -113,15 +130,33 @@ def _build_mail(package: Package, new_status: PackageStatus) -> dict | None:
 
     return {"to": contact.email, "subject": subject, "text": text, "html": html}
 
+def _build_mails(package: Package, new_status: PackageStatus) -> list[dict]:
+    """A címzettnek és a feladónak szóló levelek; azonos cím esetén csak egy megy ki."""
+    mails: list[dict] = []
+    seen: set[str] = set()
+    for contact, role in (
+        (package.delivery_contact, "recipient"),
+        (package.pickup_contact, "sender"),
+    ):
+        mail = _build_mail(package, new_status, contact, role)
+        if mail is None:
+            continue
+        address = mail["to"].strip().lower()
+        if address in seen:
+            continue
+        seen.add(address)
+        mails.append(mail)
+    return mails
+
 def queue_notification(db: Session, package: Package, new_status: PackageStatus) -> None:
-    """Értesítés félretétele; csak sikeres commit után megy ki.
+    """Értesítések félretétele; csak sikeres commit után mennek ki.
 
     A hívás előtt a csomagnak flush-olva kell lennie (legyen tracking_id
-    és betölthető delivery_contact).
+    és betölthető delivery_contact és pickup_contact).
     """
-    mail = _build_mail(package, new_status)
-    if mail:
-        db.info.setdefault(_PENDING_KEY, []).append(mail)
+    mails = _build_mails(package, new_status)
+    if mails:
+        db.info.setdefault(_PENDING_KEY, []).extend(mails)
 
 
 @event.listens_for(Session, "after_commit")
